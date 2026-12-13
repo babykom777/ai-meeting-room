@@ -868,6 +868,8 @@
   function index() {
     var d = state.data || { agendas: [], questions: [], answers: [] };
     var agendas = d.agendas.slice().sort(function (a, b) { return timeKey(b.createdAt) > timeKey(a.createdAt) ? 1 : timeKey(b.createdAt) < timeKey(a.createdAt) ? -1 : 0; });
+    // 질문은 항상 오래된 순(오름차순)으로 보관한다. agendaCard 의 "최근 질문" 판정이 qs[qs.length-1] 에
+    // 의존하므로, 화면에서 최신 질문을 위로 올리는 일은 renderDetail 에서 reverse() 로 처리한다.
     var qs = d.questions.slice().sort(function (a, b) { return timeKey(a.createdAt) > timeKey(b.createdAt) ? 1 : timeKey(a.createdAt) < timeKey(b.createdAt) ? -1 : 0; });
     var as = d.answers.slice().sort(function (a, b) { return timeKey(a.createdAt) > timeKey(b.createdAt) ? 1 : timeKey(a.createdAt) < timeKey(b.createdAt) ? -1 : 0; });
     var byAgenda = {}, byQuestion = {};
@@ -880,11 +882,20 @@
     for (var i = 0; i < state.data.agendas.length; i++) if (state.data.agendas[i].id === id) return state.data.agendas[i];
     return null;
   }
+  // 배지·집계용 이름 정규화: '피클(팀장)'과 '피클'은 같은 사람이므로 '피클'로 통일
+  // (개별 답변 카드의 표기는 원래 값 그대로 둔다)
+  function normAiName(name) {
+    var n = str(name).replace(/\s+/g, ' ').trim();
+    if (!n) return 'AI';
+    if (/^피클\s*\(?\s*팀장\s*\)?$/.test(n) || /^피클\s+팀장$/.test(n)) return '피클';
+    return n;
+  }
   function aiNamesOf(answers) {
     var seen = {}, out = [];
     answers.forEach(function (a) {
-      var n = a.ai || 'AI';
-      if (!seen[n]) { seen[n] = 1; out.push(n); }
+      var n = normAiName(a.ai || 'AI');
+      var k = n.toLowerCase();
+      if (!seen[k]) { seen[k] = 1; out.push(n); }
     });
     return out;
   }
@@ -1047,6 +1058,7 @@
     var totalAnswers = allAnswers(x, qs);
     var doneAnswers = totalAnswers.filter(function (v) { return str(v.status).indexOf('완료') >= 0; }).length;
 
+    // 최신 질문이 맨 위: 시간순 번호(Q1=첫 질문)는 유지하고 표시 순서만 뒤집는다
     var threads = qs.length ? qs.map(function (q, i) {
       var answers = x.byQuestion[q.id] || [];
       var body = answers.length
@@ -1061,7 +1073,7 @@
         '<p class="q-text">' + esc(q.content) + '</p>' +
         '<div class="answers">' + body + '</div>' +
         '</section>';
-    }).join('') : '<div class="panel"><p class="big">아직 질문이 없습니다</p><p>첫 질문을 남기면 시트에 저장되고 AI들이 답변을 답니다.</p></div>';
+    }).reverse().join('') : '<div class="panel"><p class="big">아직 질문이 없습니다</p><p>첫 질문을 남기면 시트에 저장되고 AI들이 답변을 답니다.</p></div>';
 
     main.innerHTML =
       '<div class="page">' +
