@@ -691,7 +691,8 @@
     '뮤즈': '#7C5CD6', 'muse': '#7C5CD6',
     '퍼플렉시티': '#128A9E', 'perplexity': '#128A9E',
     'x': '#2F4239', '그록': '#5C5470', 'grok': '#5C5470',
-    'gpt': '#0E9384', 'chatgpt': '#0E9384'
+    'gpt': '#0E9384', 'chatgpt': '#0E9384',
+    '피클': '#128A61', 'pickle': '#128A61', '아기곰': '#128A61'
   };
   function aiColor(name) {
     var k = str(name).toLowerCase();
@@ -892,15 +893,11 @@
 
   function agendaCard(a, x) {
     var qs = x.byAgenda[a.id] || [];
-    var answers = [];
-    for (var i = qs.length - 1; i >= 0; i--) {
-      var list = x.byQuestion[qs[i].id] || [];
-      if (list.length) { answers = list; break; }
-    }
     var latestAnswers = qs.length ? (x.byQuestion[qs[qs.length - 1].id] || []) : [];
     var done = latestAnswers.filter(function (v) { return str(v.status).indexOf('완료') >= 0 || str(v.status).indexOf('done') >= 0; }).length;
     var pending = qs.length === 0 || latestAnswers.length === 0;
-    var aiList = aiNamesOf(answers.length ? answers : allAnswers(x, qs));
+    // 안건 카드의 참여 AI 배지는 '최근 질문 답변자'가 아니라 이 안건의 모든 질문에 참여한 AI 전부
+    var aiList = aiNamesOf(allAnswers(x, qs));
     var chips = aiList.slice(0, 5).map(avatar).join('') +
       (aiList.length > 5 ? '<span class="avatar more">+' + (aiList.length - 5) + '</span>' : '');
 
